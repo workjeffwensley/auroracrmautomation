@@ -1,26 +1,92 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #05060f;
+  --foreground: #e8eaf6;
+  --aurora-violet: #7c3aed;
+  --aurora-teal: #2dd4bf;
+  --aurora-blue: #38bdf8;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-aurora-violet: var(--aurora-violet);
+  --color-aurora-teal: var(--aurora-teal);
+  --color-aurora-blue: var(--aurora-blue);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+}
+
+/* Aurora gradient glow used behind the dashboard */
+.aurora-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.aurora-bg::before,
+.aurora-bg::after {
+  content: "";
+  position: absolute;
+  width: 60rem;
+  height: 60rem;
+  border-radius: 9999px;
+  filter: blur(140px);
+  opacity: 0.25;
+}
+
+.aurora-bg::before {
+  top: -25rem;
+  left: -10rem;
+  background: radial-gradient(
+    circle at center,
+    var(--aurora-violet),
+    transparent 70%
+  );
+}
+
+.aurora-bg::after {
+  top: -20rem;
+  right: -15rem;
+  background: radial-gradient(
+    circle at center,
+    var(--aurora-teal),
+    transparent 70%
+  );
+}
+
+.aurora-bg .aurora-blue-blob {
+  position: absolute;
+  bottom: -30rem;
+  left: 30%;
+  width: 50rem;
+  height: 50rem;
+  border-radius: 9999px;
+  filter: blur(160px);
+  opacity: 0.18;
+  background: radial-gradient(
+    circle at center,
+    var(--aurora-blue),
+    transparent 70%
+  );
+}
+
+.card {
+  border-radius: 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(12px);
+}
+
+.card:hover {
+  border-color: rgba(255, 255, 255, 0.16);
 }
