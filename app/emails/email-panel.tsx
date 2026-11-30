@@ -14,6 +14,7 @@ import type {
   EmailTemplate,
 } from "../../src/lib/email-types";
 import { Plus, Trash2, Send, BellRing } from "lucide-react";
+import { isPreviewMode, PREVIEW_BLOCKED_MESSAGE } from "../../src/lib/preview";
 
 const inputClass =
   "w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white placeholder:text-white/30 focus:border-teal-400/60 focus:outline-none";
@@ -150,7 +151,9 @@ export default function EmailPanel({
           <h2 className="text-lg font-semibold text-white">Email templates</h2>
           <button
             onClick={() => setOpenDialog("template")}
-            className="flex items-center gap-1.5 rounded-lg border border-white/10 px-3 py-1.5 text-xs text-white/70 hover:bg-white/5 hover:text-white"
+            disabled={isPreviewMode()}
+            title={isPreviewMode() ? PREVIEW_BLOCKED_MESSAGE : undefined}
+            className="flex items-center gap-1.5 rounded-lg border border-white/10 px-3 py-1.5 text-xs text-white/70 hover:bg-white/5 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Plus className="h-3.5 w-3.5" /> New template
           </button>
@@ -216,13 +219,17 @@ export default function EmailPanel({
             setComposeBody("");
             setOpenDialog("compose");
           }}
-          className="flex items-center gap-2 rounded-lg bg-gradient-to-r from-violet-600 to-teal-500 px-4 py-3 text-sm font-medium text-white transition-opacity hover:opacity-90"
+          disabled={isPreviewMode()}
+          title={isPreviewMode() ? PREVIEW_BLOCKED_MESSAGE : undefined}
+          className="flex items-center gap-2 rounded-lg bg-gradient-to-r from-violet-600 to-teal-500 px-4 py-3 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
         >
           <Send className="h-4 w-4" /> Compose email
         </button>
         <button
           onClick={() => setOpenDialog("followup")}
-          className="flex items-center gap-2 rounded-lg border border-white/10 px-4 py-3 text-sm text-white/80 hover:bg-white/5"
+          disabled={isPreviewMode()}
+          title={isPreviewMode() ? PREVIEW_BLOCKED_MESSAGE : undefined}
+          className="flex items-center gap-2 rounded-lg border border-white/10 px-4 py-3 text-sm text-white/80 hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-40"
         >
           <BellRing className="h-4 w-4" /> Schedule follow-up
         </button>

@@ -8,17 +8,20 @@ import {
   type ActionState,
 } from "../../src/lib/emails-actions";
 import { CheckCircle2, AlertTriangle, Send, RefreshCw, MailCheck } from "lucide-react";
+import { isPreviewMode, PREVIEW_BLOCKED_MESSAGE } from "../../src/lib/preview";
 
 const inputClass =
   "w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white placeholder:text-white/30 focus:border-teal-400/60 focus:outline-none";
 
 function TestSendButton() {
   const { pending } = useFormStatus();
+  const preview = isPreviewMode();
   return (
     <button
       type="submit"
-      disabled={pending}
-      className="flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-violet-600 to-teal-500 px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+      disabled={pending || preview}
+      title={preview ? PREVIEW_BLOCKED_MESSAGE : undefined}
+      className="flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-violet-600 to-teal-500 px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
     >
       <Send className="h-3.5 w-3.5" />
       {pending ? "Sending…" : "Send test email"}
@@ -35,6 +38,8 @@ export default function EmailAutomationTools({
     from: string;
     usingSandbox: boolean;
     warning: string | null;
+    demoMode?: boolean;
+    testRecipient?: string;
   };
   queuedCount: number;
 }) {
@@ -44,6 +49,7 @@ export default function EmailAutomationTools({
   );
   const [retrying, startRetry] = useTransition();
   const [retrySummary, setRetrySummary] = useState<string | null>(null);
+  const preview = isPreviewMode();
 
   function handleRetryAll() {
     startRetry(async () => {
@@ -80,12 +86,20 @@ export default function EmailAutomationTools({
           </p>
         </div>
         <span
-          className={`ml-auto rounded-full border px-3 py-1 text-[11px] ${ready
-              ? "border-emerald-400/30 bg-emerald-500/10 text-emerald-300"
-              : "border-amber-400/30 bg-amber-500/10 text-amber-300"
+          className={`ml-auto rounded-full border px-3 py-1 text-[11px] ${delivery.demoMode
+              ? "border-sky-400/30 bg-sky-500/10 text-sky-300"
+              : ready
+                ? "border-emerald-400/30 bg-emerald-500/10 text-emerald-300"
+                : "border-amber-400/30 bg-amber-500/10 text-amber-300"
             }`}
         >
-          {ready ? "Live delivery" : delivery.configured ? "Sandbox only" : "Not configured"}
+          {delivery.demoMode
+            ? "Demo mode"
+            : ready
+              ? "Live delivery"
+              : delivery.configured
+                ? "Sandbox only"
+                : "Not configured"}
         </span>
       </div>
 
@@ -137,8 +151,9 @@ export default function EmailAutomationTools({
         <button
           type="button"
           onClick={handleRetryAll}
-          disabled={retrying}
-          className="flex items-center justify-center gap-1.5 rounded-lg border border-teal-400/30 bg-teal-500/10 px-4 py-2 text-sm text-teal-300 transition-colors hover:bg-teal-500/20 disabled:opacity-50"
+          disabled={retrying || preview}
+          title={preview ? PREVIEW_BLOCKED_MESSAGE : undefined}
+          className="flex items-center justify-center gap-1.5 rounded-lg border border-teal-400/30 bg-teal-500/10 px-4 py-2 text-sm text-teal-300 transition-colors hover:bg-teal-500/20 disabled:cursor-not-allowed disabled:opacity-40"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${retrying ? "animate-spin" : ""}`} />
           {retrying ? "Retrying…" : "Retry all queued"}

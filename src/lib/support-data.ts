@@ -1,4 +1,11 @@
 import { createClient } from "./supabase/server";
+import { isPreviewMode } from "./preview";
+import { connection } from "next/server";
+import {
+  DEMO_CONVERSATIONS,
+  DEMO_CONVERSATION_MESSAGES,
+  DEMO_TICKETS,
+} from "./demo-data";
 import type {
   Conversation,
   Message,
@@ -33,6 +40,10 @@ export interface TicketRow {
 }
 
 export async function getConversations(): Promise<Conversation[]> {
+  if (isPreviewMode()) {
+    await connection();
+    return DEMO_CONVERSATIONS;
+  }
   const supabase = await createClient();
 
   // Only show conversations that the customer escalated to a live agent
@@ -54,6 +65,10 @@ export async function getConversations(): Promise<Conversation[]> {
 export async function getMessages(
   conversationId: string
 ): Promise<Message[]> {
+  if (isPreviewMode()) {
+    await connection();
+    return DEMO_CONVERSATION_MESSAGES[conversationId] ?? [];
+  }
   const supabase = await createClient();
 
   const { data, error } = await supabase
@@ -68,6 +83,10 @@ export async function getMessages(
 }
 
 export async function getTickets(): Promise<SupportTicket[]> {
+  if (isPreviewMode()) {
+    await connection();
+    return DEMO_TICKETS;
+  }
   const supabase = await createClient();
 
   const { data, error } = await supabase

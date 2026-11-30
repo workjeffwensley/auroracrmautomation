@@ -13,6 +13,7 @@ import {
   type ActionState,
 } from "../../src/lib/support-actions";
 import type { Conversation, Message } from "../../src/lib/support-types";
+import { isPreviewMode, PREVIEW_BLOCKED_MESSAGE } from "../../src/lib/preview";
 import { Bot, Send, User, UserPlus, ArrowUpCircle, X, Trash2 } from "lucide-react";
 
 const inputClass =
@@ -130,7 +131,9 @@ export default function Chatbot({
         </div>
         <button
           onClick={() => setShowNew(true)}
-          className="flex items-center gap-1.5 rounded-lg border border-white/10 px-3 py-1.5 text-xs text-white/70 hover:bg-white/5 hover:text-white"
+          disabled={isPreviewMode()}
+          title={isPreviewMode() ? PREVIEW_BLOCKED_MESSAGE : undefined}
+          className="flex items-center gap-1.5 rounded-lg border border-white/10 px-3 py-1.5 text-xs text-white/70 hover:bg-white/5 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
         >
           <UserPlus className="h-3.5 w-3.5" /> New chat
         </button>

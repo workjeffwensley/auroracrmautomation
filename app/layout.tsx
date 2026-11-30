@@ -18,8 +18,11 @@ export const metadata: Metadata = {
 };
 
 import Sidebar from "./sidebar";
+import PreviewBanner from "./preview-banner";
+import { isPreviewMode } from "../src/lib/preview";
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
+  const preview = isPreviewMode();
   return (
     <html
       lang="en"
@@ -28,7 +31,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col">
         <div className="flex min-h-screen flex-1">
           <Sidebar />
-          <main className="flex flex-1 flex-col">{children}</main>
+          <main className="flex flex-1 flex-col">
+            {preview && <PreviewBanner />}
+            {children}
+          </main>
         </div>
       </body>
     </html>

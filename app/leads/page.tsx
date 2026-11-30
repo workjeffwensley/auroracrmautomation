@@ -1,6 +1,7 @@
 import { getLeads, getSalesReps } from "../../src/lib/leads-data";
 import AddLeadDialog from "./add-lead-dialog";
 import LeadsTable from "./leads-table";
+import { isPreviewMode } from "../../src/lib/preview";
 
 // This page reads cookies and queries Supabase per request.
 export const instant = false;
@@ -23,7 +24,7 @@ export default async function LeadsPage() {
             Track, score, and assign your pipeline.
           </p>
         </div>
-        <AddLeadDialog />
+        {!isPreviewMode() && <AddLeadDialog />}
       </header>
 
       <LeadsTable leads={leads} reps={reps} />

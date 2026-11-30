@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { createClient } from "./supabase/server";
+import { allowWrite, PREVIEW_BLOCKED_MESSAGE, isPreviewMode } from "./preview";
 
 // AI support chat actions for the Aurora customer website.
 // Login IS required: conversations are tied to the signed-in
@@ -32,6 +33,20 @@ export async function getOrCreateVisitorConversation(): Promise<
   const existing = cookieStore.get("aurora_chat_conversation")?.value;
 
   const supabase = await createClient();
+
+  // Read-only preview: don't create conversations/contacts behind the
+  // scenes. An existing conversation can still be viewed if it exists.
+  if (isPreviewMode()) {
+    if (existing) {
+      const { data } = await supabase
+        .from("conversations")
+        .select("id")
+        .eq("id", existing)
+        .maybeSingle();
+      if (data) return { id: data.id };
+    }
+    return { error: PREVIEW_BLOCKED_MESSAGE };
+  }
 
   // The AI Support Chat is only available to signed-in customers.
   const { data: userData } = await supabase.auth.getUser();
@@ -190,6 +205,12 @@ export async function getVisitorMessages(): Promise<
   const conv = await getOrCreateVisitorConversation();
   if ("error" in conv) return { messages: [], error: conv.error };
 
+  // Preview mode never creates a chat, so an empty locked chat is a
+  // normal state rather than a failure.
+  if (isPreviewMode()) {
+    return { messages: [], status: "active" };
+  }
+
   const supabase = await createClient();
   const { data: convRow } = await supabase
     .from("conversations")
@@ -279,6 +300,8 @@ export async function sendPublicChatMessage(
     return { error: body.error.issues[0]?.message ?? "Message is required" };
   }
   const text = body.data;
+
+  if (!allowWrite()) return { error: PREVIEW_BLOCKED_MESSAGE };
 
   const conv = await getOrCreateVisitorConversation();
   if ("error" in conv) return { error: conv.error };

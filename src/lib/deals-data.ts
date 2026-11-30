@@ -1,5 +1,8 @@
 import { createClient } from "./supabase/server";
 import type { Deal, DealStage } from "./deal-types";
+import { isPreviewMode } from "./preview";
+import { DEMO_DEALS } from "./demo-data";
+import { connection } from "next/server";
 
 export interface DealRow {
   id: string;
@@ -20,6 +23,10 @@ export interface DealRow {
 }
 
 export async function getDeals(): Promise<Deal[]> {
+  if (isPreviewMode()) {
+    await connection();
+    return DEMO_DEALS;
+  }
   const supabase = await createClient();
 
   const { data, error } = await supabase
@@ -56,6 +63,13 @@ export async function getDeals(): Promise<Deal[]> {
 export async function getDealLeads(): Promise<
   { id: string; name: string; assigned_to: string | null }[]
 > {
+  if (isPreviewMode()) {
+    return DEMO_DEALS.map((d) => ({
+      id: d.lead_id ?? d.id,
+      name: d.lead?.contact?.full_name ?? "Unknown lead",
+      assigned_to: null,
+    }));
+  }
   const supabase = await createClient();
 
   const { data, error } = await supabase

@@ -1,4 +1,12 @@
 import { createClient } from "./supabase/server";
+import { isPreviewMode } from "./preview";
+import { connection } from "next/server";
+import {
+  DEMO_TEMPLATES,
+  DEMO_CONTACT_OPTIONS,
+  DEMO_EMAIL_LOGS,
+  DEMO_FOLLOW_UPS,
+} from "./demo-data";
 import type {
   ContactOption,
   EmailLog,
@@ -7,6 +15,10 @@ import type {
 } from "./email-types";
 
 export async function getTemplates(): Promise<EmailTemplate[]> {
+  if (isPreviewMode()) {
+    await connection();
+    return DEMO_TEMPLATES;
+  }
   const supabase = await createClient();
 
   const { data, error } = await supabase
@@ -20,6 +32,10 @@ export async function getTemplates(): Promise<EmailTemplate[]> {
 }
 
 export async function getContacts(): Promise<ContactOption[]> {
+  if (isPreviewMode()) {
+    await connection();
+    return DEMO_CONTACT_OPTIONS;
+  }
   const supabase = await createClient();
 
   const { data, error } = await supabase
@@ -33,6 +49,10 @@ export async function getContacts(): Promise<ContactOption[]> {
 }
 
 export async function getEmailLogs(): Promise<EmailLog[]> {
+  if (isPreviewMode()) {
+    await connection();
+    return DEMO_EMAIL_LOGS;
+  }
   const supabase = await createClient();
 
   const { data, error } = await supabase
@@ -49,6 +69,10 @@ export async function getEmailLogs(): Promise<EmailLog[]> {
 }
 
 export async function getFollowUps(): Promise<FollowUp[]> {
+  if (isPreviewMode()) {
+    await connection();
+    return DEMO_FOLLOW_UPS;
+  }
   const supabase = await createClient();
 
   const { data, error } = await supabase

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useFormStatus } from "react-dom";
 import { Bot, Send, User, ArrowUpCircle, X, Mail, MessageCircle } from "lucide-react";
 import InquiryForm from "./inquiry/inquiry-form";
+import { isPreviewMode, PREVIEW_BLOCKED_MESSAGE } from "../../../src/lib/preview";
 import {
   getVisitorMessages,
   getChatCustomer,
@@ -173,7 +174,16 @@ export function SupportBubble() {
               <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-500 to-teal-400">
                 <Bot className="h-6 w-6 text-white" />
               </div>
-              {customer === null ? (
+              {isPreviewMode() ? (
+                <>
+                  <p className="text-sm text-white/70">
+                    The AI Support Chat is shown here in the live product.
+                  </p>
+                  <p className="text-xs text-white/40">
+                    {PREVIEW_BLOCKED_MESSAGE}
+                  </p>
+                </>
+              ) : customer === null ? (
                 <>
                   <p className="text-sm text-white/70">
                     The AI Support Chat is available to signed-in customers only.
@@ -442,17 +452,25 @@ function InquiryModal({
 
 export function InquiryLauncher() {
   const [open, setOpen] = useState(false);
+  const preview = isPreviewMode();
 
   return (
     <>
       <button
         onClick={() => setOpen(true)}
-        className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-teal-500 px-6 py-3 font-medium text-white transition-opacity hover:opacity-90"
+        disabled={preview}
+        title={preview ? PREVIEW_BLOCKED_MESSAGE : undefined}
+        className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-teal-500 px-6 py-3 font-medium text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
       >
         <Mail className="h-5 w-5" />
         Submit an inquiry
       </button>
-      {open && <InquiryModal onClose={() => setOpen(false)} />}
+      {preview && (
+        <p className="mt-2 max-w-xs text-center text-xs text-white/40">
+          {PREVIEW_BLOCKED_MESSAGE}
+        </p>
+      )}
+      {open && !preview && <InquiryModal onClose={() => setOpen(false)} />}
     </>
   );
 }

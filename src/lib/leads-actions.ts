@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "./supabase/server";
 import { LEAD_STATUSES } from "./lead-types";
+import { allowWrite, PREVIEW_BLOCKED_MESSAGE } from "./preview";
 
 const createLeadSchema = z.object({
   full_name: z.string().min(1, "Name is required").max(120),
@@ -23,6 +24,7 @@ export async function createLead(
   _prev: ActionState,
   formData: FormData
 ): Promise<ActionState> {
+  if (!allowWrite()) return { error: PREVIEW_BLOCKED_MESSAGE };
   const parsed = createLeadSchema.safeParse({
     full_name: formData.get("full_name"),
     email: formData.get("email"),
@@ -68,6 +70,7 @@ export async function createLead(
 }
 
 export async function assignLead(formData: FormData): Promise<void> {
+  if (!allowWrite()) return;
   const leadId = String(formData.get("leadId") ?? "");
   const repId = String(formData.get("repId") ?? "");
 
@@ -83,6 +86,7 @@ export async function assignLead(formData: FormData): Promise<void> {
 }
 
 export async function deleteLead(formData: FormData): Promise<void> {
+  if (!allowWrite()) return;
   const leadId = String(formData.get("leadId") ?? "");
   if (!leadId) return;
 
@@ -94,6 +98,7 @@ export async function deleteLead(formData: FormData): Promise<void> {
 }
 
 export async function updateLeadStatus(formData: FormData): Promise<void> {
+  if (!allowWrite()) return;
   const leadId = String(formData.get("leadId") ?? "");
   const status = String(formData.get("status") ?? "");
 

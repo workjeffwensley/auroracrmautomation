@@ -1,24 +1,22 @@
 import { createClient } from "./supabase/server";
+import { isPreviewMode } from "./preview";
+import { demoDashboardStats } from "./demo-data";
+import { connection } from "next/server";
+import type { DashboardStats } from "./analytics-types";
 
-export interface DashboardStats {
-  totalCustomers: number;
-  totalLeads: number;
-  activeDeals: number;
-  totalRevenue: number;
-  salesPerformance: { month: string; revenue: number; deals: number }[];
-  recentActivities: {
-    id: string;
-    type: string;
-    description: string;
-    created_at: string;
-  }[];
-}
+export type { DashboardStats };
 
 function safeCount(result: { count: number | null } | null, fallback = 0) {
   return result?.count ?? fallback;
 }
 
 export async function getDashboardStats(): Promise<DashboardStats> {
+  // Demo data is time-based (rolling 12-month window), so opt out of
+  // prerendering before reading the clock.
+  if (isPreviewMode()) {
+    await connection();
+    return demoDashboardStats();
+  }
   const supabase = await createClient();
 
   const [customers, leads, deals, wonDeals] = await Promise.all([

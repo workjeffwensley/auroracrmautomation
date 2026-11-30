@@ -1,10 +1,19 @@
 import { createClient } from "./supabase/server";
 import type { Contact, ContactDetail } from "./contact-types";
 import { segmentContact } from "./contact-types";
+import { isPreviewMode } from "./preview";
+import { DEMO_CONTACTS, demoContactDetail } from "./demo-data";
+import { connection } from "next/server";
 
 export async function getContacts(): Promise<
   (Contact & { segment: ReturnType<typeof segmentContact> })[]
 > {
+  if (isPreviewMode()) {
+    await connection();
+    return DEMO_CONTACTS as unknown as (Contact & {
+      segment: ReturnType<typeof segmentContact>;
+    })[];
+  }
   const supabase = await createClient();
 
   const { data: contacts, error } = await supabase
@@ -81,6 +90,10 @@ export async function getContacts(): Promise<
 export async function getContactDetail(
   contactId: string
 ): Promise<ContactDetail | null> {
+  if (isPreviewMode()) {
+    await connection();
+    return demoContactDetail(contactId);
+  }
   const supabase = await createClient();
 
   const { data: contact, error } = await supabase

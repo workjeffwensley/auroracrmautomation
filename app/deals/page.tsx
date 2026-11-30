@@ -3,6 +3,7 @@ import AddDealDialog from "./add-deal-dialog";
 import PipelineBoard from "./pipeline-board";
 import DealsTable from "./deals-table";
 import { OPEN_STAGES } from "../../src/lib/deal-types";
+import { isPreviewMode } from "../../src/lib/preview";
 
 // This page reads cookies and queries Supabase per request.
 export const instant = false;
@@ -53,7 +54,7 @@ export default async function DealsPage() {
             Track your pipeline, negotiations, and closed deals.
           </p>
         </div>
-        <AddDealDialog leads={leads} />
+        {!isPreviewMode() && <AddDealDialog leads={leads} />}
       </header>
 
       <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">

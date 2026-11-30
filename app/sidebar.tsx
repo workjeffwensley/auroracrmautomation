@@ -17,6 +17,7 @@ import {
   LogOut,
 } from "lucide-react";
 import { crmSignOut } from "../src/lib/auth-actions";
+import { isPreviewMode } from "../src/lib/preview";
 
 const NAV_ITEMS = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard, exact: true },
@@ -31,6 +32,7 @@ const NAV_ITEMS = [
 export default function Sidebar() {
   const pathname = usePathname();
   const [open, setOpen] = useState(true);
+  const preview = isPreviewMode();
 
   return (
     <aside
@@ -87,21 +89,23 @@ export default function Sidebar() {
         })}
       </nav>
 
-      {/* Sign out */}
-      <form action={crmSignOut} className="px-2 pb-2">
-        <button
-          type="submit"
-          title="Sign out"
-          className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-white/60 transition-colors hover:bg-white/5 hover:text-red-300"
-        >
-          <LogOut className="h-5 w-5 shrink-0" />
-          {open && <span>Sign out</span>}
-        </button>
-      </form>
+      {/* Sign out (hidden in the read-only preview) */}
+      {!preview && (
+        <form action={crmSignOut} className="px-2 pb-2">
+          <button
+            type="submit"
+            title="Sign out"
+            className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-white/60 transition-colors hover:bg-white/5 hover:text-red-300"
+          >
+            <LogOut className="h-5 w-5 shrink-0" />
+            {open && <span>Sign out</span>}
+          </button>
+        </form>
+      )}
 
       {open && (
         <p className="px-4 pb-4 text-[10px] text-white/25">
-          AuroraCRM v0.1
+          AuroraCRM v0.1{preview && " · demo preview"}
         </p>
       )}
     </aside>

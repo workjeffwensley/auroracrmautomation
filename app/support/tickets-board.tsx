@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { SupportTicket } from "../../src/lib/support-types";
 import { TICKET_PRIORITIES, priorityStyles, statusStyles } from "../../src/lib/support-types";
 import { createTicket, updateTicket, type ActionState } from "../../src/lib/support-actions";
+import { isPreviewMode, PREVIEW_BLOCKED_MESSAGE } from "../../src/lib/preview";
 import { useActionState } from "react";
 import { Plus, X } from "lucide-react";
 import { useFormStatus } from "react-dom";
@@ -76,7 +77,9 @@ export default function TicketsBoard({
           </div>
           <button
             onClick={() => setShowNew(true)}
-            className="flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-violet-600 to-teal-500 px-4 py-2 text-sm font-medium text-white hover:opacity-90"
+            className="flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-violet-600 to-teal-500 px-4 py-2 text-sm font-medium text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+            disabled={isPreviewMode()}
+            title={isPreviewMode() ? PREVIEW_BLOCKED_MESSAGE : undefined}
           >
             <Plus className="h-4 w-4" /> New ticket
           </button>

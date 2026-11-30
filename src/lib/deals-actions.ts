@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "./supabase/server";
 import { DEAL_STAGES } from "./deal-types";
+import { allowWrite, PREVIEW_BLOCKED_MESSAGE } from "./preview";
 
 export interface ActionState {
   error?: string;
@@ -21,6 +22,7 @@ export async function createDeal(
   _prev: ActionState,
   formData: FormData
 ): Promise<ActionState> {
+  if (!allowWrite()) return { error: PREVIEW_BLOCKED_MESSAGE };
   const parsed = createDealSchema.safeParse({
     title: formData.get("title"),
     amount: formData.get("amount"),
@@ -49,6 +51,7 @@ export async function createDeal(
 }
 
 export async function updateDealStage(formData: FormData): Promise<void> {
+  if (!allowWrite()) return;
   const dealId = String(formData.get("dealId") ?? "");
   const stage = String(formData.get("stage") ?? "");
 

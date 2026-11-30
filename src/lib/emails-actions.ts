@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "./supabase/server";
-import { sendViaResend } from "./email-send";
+import { deliverEmail } from "./email-send";
+import { allowWrite, PREVIEW_BLOCKED_MESSAGE } from "./preview";
 
 export interface ActionState {
   error?: string;
@@ -32,6 +33,7 @@ export async function createTemplate(
   _prev: ActionState,
   formData: FormData
 ): Promise<ActionState> {
+  if (!allowWrite()) return { error: PREVIEW_BLOCKED_MESSAGE };
   const parsed = templateSchema.safeParse({
     name: formData.get("name"),
     subject: formData.get("subject"),
@@ -54,6 +56,7 @@ export async function createTemplate(
 }
 
 export async function deleteTemplate(formData: FormData): Promise<void> {
+  if (!allowWrite()) return;
   const id = String(formData.get("templateId") ?? "");
   if (!id) return;
 
@@ -66,6 +69,7 @@ export async function sendEmail(
   _prev: ActionState,
   formData: FormData
 ): Promise<ActionState> {
+  if (!allowWrite()) return { error: PREVIEW_BLOCKED_MESSAGE };
   const parsed = sendSchema.safeParse({
     contact_id: formData.get("contact_id"),
     subject: formData.get("subject"),
@@ -93,7 +97,7 @@ export async function sendEmail(
 
   // Real delivery via Resend when configured; otherwise it's logged
   // as "queued" in the Email Center (and can be retried there).
-  const { status } = await sendViaResend(
+  const { status } = await deliverEmail(
     contact.email,
     parsed.data.subject,
     parsed.data.body
@@ -114,9 +118,10 @@ export async function sendEmail(
 }
 
 // Retry a queued or failed email (e.g. a welcome email that was held
-// while RESEND_API_KEY was not yet configured). Re-sends the exact
+// while the Resend API key was not yet configured). Re-sends the exact
 // subject/body recorded in the log and updates the log status.
 export async function retryEmail(formData: FormData): Promise<void> {
+  if (!allowWrite()) return;
   const logId = String(formData.get("emailLogId") ?? "");
   if (!logId) return;
 
@@ -129,7 +134,7 @@ export async function retryEmail(formData: FormData): Promise<void> {
 
   if (!log?.to_email) return;
 
-  const { status } = await sendViaResend(log.to_email, log.subject, log.body);
+  const { status } = await deliverEmail(log.to_email, log.subject, log.body);
 
   await supabase
     .from("email_logs")
@@ -147,6 +152,9 @@ export async function retryAllQueuedEmails(): Promise<{
   failed: number;
   queued: number;
 }> {
+  if (!allowWrite()) {
+    return { attempted: 0, sent: 0, failed: 0, queued: 0 };
+  }
   const supabase = await createClient();
   const { data: logs } = await supabase
     .from("email_logs")
@@ -158,7 +166,7 @@ export async function retryAllQueuedEmails(): Promise<{
 
   for (const log of logs ?? []) {
     result.attempted += 1;
-    const { status } = await sendViaResend(log.to_email, log.subject, log.body);
+    const { status } = await deliverEmail(log.to_email, log.subject, log.body);
     await supabase.from("email_logs").update({ status }).eq("id", log.id);
     if (status === "sent") result.sent += 1;
     else if (status === "failed") result.failed += 1;
@@ -175,6 +183,7 @@ export async function sendTestEmail(
   _prev: ActionState,
   formData: FormData
 ): Promise<ActionState> {
+  if (!allowWrite()) return { error: PREVIEW_BLOCKED_MESSAGE };
   const parsed = z
     .object({ to: z.string().trim().email("Enter a valid email address") })
     .safeParse({ to: formData.get("to") });
@@ -188,7 +197,7 @@ export async function sendTestEmail(
     "This is a test email sent from AuroraCRM. If you received it, " +
     "your email delivery setup is working.";
 
-  const result = await sendViaResend(parsed.data.to, subject, body);
+  const result = await deliverEmail(parsed.data.to, subject, body);
   if (!result.ok) {
     if (result.status === "queued") {
       return {
@@ -217,6 +226,7 @@ export async function createFollowUp(
   _prev: ActionState,
   formData: FormData
 ): Promise<ActionState> {
+  if (!allowWrite()) return { error: PREVIEW_BLOCKED_MESSAGE };
   const parsed = followUpSchema.safeParse({
     contact_id: formData.get("contact_id"),
     subject: formData.get("subject"),
@@ -242,6 +252,7 @@ export async function createFollowUp(
 }
 
 export async function sendFollowUpNow(formData: FormData): Promise<void> {
+  if (!allowWrite()) return;
   const id = String(formData.get("followUpId") ?? "");
   if (!id) return;
 
@@ -258,7 +269,7 @@ export async function sendFollowUpNow(formData: FormData): Promise<void> {
   const contact = followUp.contact as unknown as { email: string | null };
   if (!contact.email) return;
 
-  const { status } = await sendViaResend(
+  const { status } = await deliverEmail(
     contact.email,
     followUp.subject,
     `Following up: ${followUp.subject}`
@@ -281,6 +292,7 @@ export async function sendFollowUpNow(formData: FormData): Promise<void> {
 }
 
 export async function cancelFollowUp(formData: FormData): Promise<void> {
+  if (!allowWrite()) return;
   const id = String(formData.get("followUpId") ?? "");
   if (!id) return;
 

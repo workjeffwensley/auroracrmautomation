@@ -1,5 +1,8 @@
 import { createClient } from "./supabase/server";
 import type { Lead, SalesRep } from "./lead-types";
+import { isPreviewMode } from "./preview";
+import { DEMO_LEADS, SALES_REPS } from "./demo-data";
+import { connection } from "next/server";
 
 export interface LeadRow {
   id: string;
@@ -14,6 +17,10 @@ export interface LeadRow {
 }
 
 export async function getLeads(): Promise<Lead[]> {
+  if (isPreviewMode()) {
+    await connection();
+    return DEMO_LEADS;
+  }
   const supabase = await createClient();
 
   const { data, error } = await supabase
@@ -42,6 +49,10 @@ export async function getLeads(): Promise<Lead[]> {
 }
 
 export async function getSalesReps(): Promise<SalesRep[]> {
+  if (isPreviewMode()) {
+    await connection();
+    return SALES_REPS;
+  }
   const supabase = await createClient();
 
   const { data, error } = await supabase

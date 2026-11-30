@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "./supabase/server";
 import { TICKET_PRIORITIES } from "./support-types";
+import { allowWrite, PREVIEW_BLOCKED_MESSAGE } from "./preview";
 
 export interface ActionState {
   error?: string;
@@ -27,6 +28,7 @@ export async function createTicket(
   _prev: ActionState,
   formData: FormData
 ): Promise<ActionState> {
+  if (!allowWrite()) return { error: PREVIEW_BLOCKED_MESSAGE };
   const parsed = createTicketSchema.safeParse({
     subject: formData.get("subject"),
     description: formData.get("description") ?? "",
@@ -53,6 +55,7 @@ export async function createTicket(
 }
 
 export async function updateTicket(formData: FormData): Promise<void> {
+  if (!allowWrite()) return;
   const parsed = updateTicketSchema.safeParse({
     ticketId: String(formData.get("ticketId") ?? ""),
     priority: formData.get("priority")
@@ -133,6 +136,7 @@ export async function sendChatMessage(
   _prev: ActionState,
   formData: FormData
 ): Promise<ActionState> {
+  if (!allowWrite()) return { error: PREVIEW_BLOCKED_MESSAGE };
   const conversationId = String(formData.get("conversationId") ?? "");
   const body = String(formData.get("body") ?? "").trim();
 
@@ -172,6 +176,7 @@ export async function startConversation(
   _prev: ActionState,
   formData: FormData
 ): Promise<ActionState> {
+  if (!allowWrite()) return { error: PREVIEW_BLOCKED_MESSAGE };
   const contactId = String(formData.get("contact_id") ?? "");
 
   const supabase = await createClient();
@@ -200,6 +205,7 @@ export async function startConversation(
 }
 
 export async function escalateConversation(formData: FormData): Promise<void> {
+  if (!allowWrite()) return;
   const conversationId = String(formData.get("conversationId") ?? "");
   if (!conversationId) return;
 
@@ -224,6 +230,7 @@ export async function escalateConversation(formData: FormData): Promise<void> {
 // the agent exited, so the customer sees it next time they open
 // the AI Support Chat bubble.
 export async function closeConversation(formData: FormData): Promise<void> {
+  if (!allowWrite()) return;
   const conversationId = String(formData.get("conversationId") ?? "");
   if (!conversationId) return;
 
@@ -255,6 +262,7 @@ export async function closeConversation(formData: FormData): Promise<void> {
 // restarts fresh — their next message creates a new conversation
 // where the AI assistant is back on.
 export async function deleteConversation(formData: FormData): Promise<void> {
+  if (!allowWrite()) return;
   const conversationId = String(formData.get("conversationId") ?? "");
   if (!conversationId) return;
 

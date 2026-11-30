@@ -1,6 +1,11 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
+// Preview / demo mode: the CRM is public and read-only, so visitors can
+// browse every screen without a staff account.
+const PREVIEW = process.env.NEXT_PUBLIC_PREVIEW_MODE === "true" ||
+  process.env.NEXT_PUBLIC_PREVIEW_MODE === "1";
+
 // Refreshes the Supabase auth session on every request and handles
 // customer-site redirects:
 //  - /aurora/login and /aurora/register redirect to /aurora when signed in
@@ -73,10 +78,18 @@ export async function middleware(request: NextRequest) {
   // page, and static files requires a signed-in staff account.
   const isCrmRoute =
     !pathname.startsWith(CUSTOMER_SITE) && !isCrmLoginPage && pathname !== "/login";
-  if (!user && isCrmRoute) {
+  if (!user && isCrmRoute && !PREVIEW) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.searchParams.set("next", pathname);
+    return NextResponse.redirect(url);
+  }
+
+  // In preview mode the staff login page just sends visitors into the demo.
+  if (isCrmLoginPage && PREVIEW) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/dashboard";
+    url.search = "";
     return NextResponse.redirect(url);
   }
 

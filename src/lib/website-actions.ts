@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "./supabase/server";
-import { sendViaResend } from "./email-send";
+import { deliverEmail } from "./email-send";
+import { allowWrite, PREVIEW_BLOCKED_MESSAGE } from "./preview";
 
 const inquirySchema = z.object({
   full_name: z.string().min(1, "Full name is required").max(120),
@@ -30,6 +31,7 @@ export async function submitInquiry(
   _prev: InquiryState,
   formData: FormData
 ): Promise<InquiryState> {
+  if (!allowWrite()) return { error: PREVIEW_BLOCKED_MESSAGE };
   const parsed = inquirySchema.safeParse({
     full_name: formData.get("full_name"),
     email: formData.get("email"),
@@ -180,7 +182,7 @@ export async function submitInquiry(
     `In the meantime, feel free to reply to this email with any questions.\n\n` +
     `Best regards,\nThe AuroraCRM Team`;
 
-  const { status: emailStatus } = await sendViaResend(
+  const { status: emailStatus } = await deliverEmail(
     parsed.data.email,
     subject,
     body

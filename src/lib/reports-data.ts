@@ -1,36 +1,14 @@
 import { createClient } from "./supabase/server";
+import { isPreviewMode } from "./preview";
+import { demoReportsData } from "./demo-data";
+import { connection } from "next/server";
+import type {
+  MonthlyPerformance,
+  ReportsData,
+  ReportPeriod,
+} from "./analytics-types";
 
-export interface MonthlyPerformance {
-  month: string;
-  revenue: number;
-  deals: number;
-  leadsCreated: number;
-  leadsConverted: number;
-  conversionRate: number;
-  /** True for the month in progress — its numbers keep growing until the
-   *  month ends (and the next month becomes current) automatically. */
-  current: boolean;
-}
-
-export interface ReportsData {
-  periodLabel: string;
-  periodStart: string;
-  /** Human label of the latest data point, e.g. "November 29, 2026". */
-  asOf: string;
-  totalRevenue: number;
-  totalDeals: number;
-  wonDeals: number;
-  lostDeals: number;
-  winRate: number;
-  avgDealSize: number;
-  totalLeads: number;
-  convertedLeads: number;
-  overallConversion: number;
-  monthly: MonthlyPerformance[];
-  bySource: { source: string; leads: number; converted: number; rate: number }[];
-}
-
-export type ReportPeriod = "month" | "year" | "all";
+export type { MonthlyPerformance, ReportsData, ReportPeriod };
 
 /** YYYY-MM key in local time (this is what the charts bucket by). */
 function monthKey(d: Date): string {
@@ -63,6 +41,12 @@ export function getPeriodRange(period: ReportPeriod): { start: string; label: st
 }
 
 export async function getReportsData(period: ReportPeriod = "all"): Promise<ReportsData> {
+  // Demo data is time-based (period runs to the present), so opt out of
+  // prerendering before reading the clock.
+  if (isPreviewMode()) {
+    await connection();
+    return demoReportsData(period);
+  }
   const supabase = await createClient();
   const { start: periodStart, label: periodLabel } = getPeriodRange(period);
 
